@@ -4,17 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"itk-test-task/internal/config"
-	"itk-test-task/internal/database"
-	"itk-test-task/internal/repository/postgres"
-	"itk-test-task/internal/service"
-	httptransport "itk-test-task/internal/transport/http"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"itk-test-task/internal/config"
+	"itk-test-task/internal/database"
+	"itk-test-task/internal/repository/postgres"
+	"itk-test-task/internal/service"
+	httptransport "itk-test-task/internal/transport/http"
 )
 
 func main() {

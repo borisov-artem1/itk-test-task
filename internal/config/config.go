@@ -3,13 +3,14 @@ package config
 import (
 	"errors"
 	"fmt"
-	"github.com/joho/godotenv"
 	"net"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
@@ -86,7 +87,6 @@ func (c Config) DSN() string {
 }
 
 func (c Config) validate() error {
-
 	if c.ServerPort == "" {
 		return errors.New("SERVER_PORT must not be empty")
 	}

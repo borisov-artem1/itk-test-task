@@ -4,12 +4,14 @@ import (
 	"context"
 	"embed"
 	"fmt"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"io/fs"
-	"itk-test-task/internal/config"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"itk-test-task/internal/config"
 )
 
 //go:embed migrations/*.sql

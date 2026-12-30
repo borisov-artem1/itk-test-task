@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
-	"github.com/google/uuid"
-	"itk-test-task/internal/domain"
 	"time"
+
+	"github.com/google/uuid"
+
+	"itk-test-task/internal/domain"
 )
 
 const maxAmount = 1 << 62
