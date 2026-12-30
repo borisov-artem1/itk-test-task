@@ -1,9 +1,12 @@
+version: '2'
+
 run:
   timeout: 5m
   tests: true
   go: "1.27"
 
 linters:
+  default: none
   enable:
     - errcheck
     - govet
@@ -28,12 +31,10 @@ linters:
     - wrapcheck
     - gocritic
 
-  disable:
-    - exhaustruct
 
-linters-settings:
+settings:
   goimports:
-    local-prefixes: wallet-service
+    local-prefixes: itk-test-task
 
   revive:
     rules:
@@ -51,8 +52,8 @@ linters-settings:
       - .WithMessagef(
       - .WithStack(
 
-issues:
-  exclude-rules:
+exclusions:
+  rules:
     - path: _test\.go
       linters:
         - wrapcheck
