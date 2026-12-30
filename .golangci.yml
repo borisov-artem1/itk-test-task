@@ -1,0 +1,65 @@
+run:
+  timeout: 5m
+  tests: true
+  go: "1.27"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - gosimple
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - exhaustive
+    - gofmt
+    - goimports
+    - misspell
+    - nilerr
+    - noctx
+    - prealloc
+    - revive
+    - unconvert
+    - unparam
+    - whitespace
+    - wrapcheck
+    - gocritic
+
+  disable:
+    - exhaustruct
+
+linters-settings:
+  goimports:
+    local-prefixes: wallet-service
+
+  revive:
+    rules:
+      - name: exported
+        disabled: true
+
+  wrapcheck:
+    ignoreSigs:
+      - .Errorf(
+      - errors.New(
+      - errors.Unwrap(
+      - .Wrap(
+      - .Wrapf(
+      - .WithMessage(
+      - .WithMessagef(
+      - .WithStack(
+
+issues:
+  exclude-rules:
+    - path: _test\.go
+      linters:
+        - wrapcheck
+        - unparam
+        - errcheck
+        - contextcheck
+        - noctx
+    - path: internal/transport/http/handler.go
+      linters:
+        - wrapcheck

@@ -1,0 +1,168 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27"
+  GOLANGCI_LINT_VERSION: "v2.5.0"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          args: --timeout=5m
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Download modules
+        run: go mod download
+
+      - name: Verify go.mod / go.sum
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test (race + coverage)
+        run: go test -race -coverprofile=coverage.out -covermode=atomic ./...
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: error
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    needs: unit
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: wallet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d wallet"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/wallet?sslmode=disable
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Download modules
+        run: go mod download
+
+      - name: Integration tests
+        run: go test -tags=integration -race -v ./internal/repository/postgres/...
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    needs: [lint, unit]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: wallet-service:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  compose:
+    name: Compose smoke test
+    runs-on: ubuntu-latest
+    needs: docker
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack
+        run: docker compose --env-file config.env up --build -d
+
+      - name: Wait for health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health >/dev/null 2>&1; then
+              echo "service is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "service did not start in time"
+          docker compose logs
+          exit 1
+
+      - name: Smoke test API
+        run: |
+          WALLET_ID=00000000-0000-0000-0000-000000000001
+
+          curl -fsS -X POST http://localhost:8080/api/v1/wallet \
+            -H 'Content-Type: application/json' \
+            -d "{\"walletId\":\"$WALLET_ID\",\"operationType\":\"DEPOSIT\",\"amount\":1000}"
+
+          BALANCE=$(curl -fsS http://localhost:8080/api/v1/wallets/$WALLET_ID \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["balance"])')
+
+          if [ "$BALANCE" != "1000" ]; then
+            echo "unexpected balance: $BALANCE"
+            exit 1
+          fi
+
+      - name: Stop stack
+        if: always()
+        run: |
+          docker compose --env-file config.env down -v
+          docker compose --env-file config.env logs || true
