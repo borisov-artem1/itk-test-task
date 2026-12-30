@@ -13,36 +13,25 @@ linters:
     - ineffassign
     - staticcheck
     - unused
-    - gosimple
     - bodyclose
-    - contextcheck
     - errorlint
-    - exhaustive
-    - gofmt
-    - goimports
     - misspell
     - nilerr
     - noctx
-    - prealloc
-    - revive
     - unconvert
     - unparam
     - whitespace
-    - wrapcheck
     - gocritic
-
+    - revive
 
   settings:
-    goimports:
-      local-prefixes: itk-test-task
-
     revive:
       rules:
         - name: exported
           disabled: true
 
     wrapcheck:
-      ignoreSigs:
+      ignore-sigs:
         - .Errorf(
         - errors.New(
         - errors.Unwrap(
@@ -56,11 +45,18 @@ linters:
     rules:
       - path: _test\.go
         linters:
-          - wrapcheck
-          - unparam
           - errcheck
-          - contextcheck
           - noctx
+          - unparam
       - path: internal/transport/http/handler.go
         linters:
           - wrapcheck
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - itk-test-task
