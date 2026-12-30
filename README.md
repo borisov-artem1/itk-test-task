@@ -28,6 +28,8 @@ make up
 make test
 ```
 
+**Можно без бд**
+
 ### Запуск интеграционных тестов
 
 ```bash
@@ -57,7 +59,7 @@ Content-Type: application/json
 }
 ```
 
-**DEPOSIT** создаёт кошелёк, если его ещё нет
+**DEPOSIT** создаёт кошелёк, если его ещё нет. Атомарный так как использует `INSERT ... ON CONFLICT DO UPDATE`
 
 ### Списание
 
@@ -72,7 +74,7 @@ Content-Type: application/json
 }
 ```
 
-**WITHDRAW** списывает средства только при достаточном балансе
+**WITHDRAW** списывает средства только при достаточном балансе. Атомарный так как использует `UPDATE ... WHERE balance >= $2 RETURNING balance`
 
 ### Получение баланса
 
@@ -101,3 +103,14 @@ GET /api/v1/wallets/{WALLET_UUID}
 
 **500** — непредвиденная ошибка
 
+## Пример использования сервиса
+
+```azure
+curl -s -X POST http://localhost:8080/api/v1/wallet \
+  -H 'Content-Type: application/json' \
+  -d '{"walletId":"11111111-1111-1111-1111-111111111111","operationType":"DEPOSIT","amount":1000}'
+
+curl -s http://localhost:8080/api/v1/wallets/11111111-1111-1111-1111-111111111111
+```
+
+walletId парсится как uuid, поэтому любые другие значения кроме данного формата не сработают
